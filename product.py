@@ -4,7 +4,7 @@ from sqlmodel import Session, select
 
 from database import get_session
 from models import Product, User
-from schemas import ProductCreate
+from schemas import ProductCreate, ProductUpdate
 from security import require_admin
 
 router = APIRouter(prefix="/product", tags=["Products"])
@@ -37,6 +37,25 @@ def create_product(
     session: Session = Depends(get_session),
 ):
     product = Product(**data.model_dump())
+    session.add(product)
+    session.commit()
+    session.refresh(product)
+    return product
+
+@router.put("/{product_id}", response_model=Product)
+def update_product(
+    product_id: int,
+    data: ProductUpdate,
+    _: User = Depends(require_admin),
+    session: Session = Depends(get_session),
+):
+    product = session.get(Product, product_id)
+    if not product:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Produit introuvable")
+
+    for key, value in data.model_dump().items():
+        setattr(product, key, value)
+
     session.add(product)
     session.commit()
     session.refresh(product)

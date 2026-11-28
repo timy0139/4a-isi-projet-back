@@ -50,3 +50,10 @@ class ProductCreate(BaseModel):
     price: float = Field(ge=0)
     stock: int = Field(default=0, ge=0)
     is_available: bool = True
+
+class ProductUpdate(BaseModel):
+    name: str = Field(min_length=1)
+    description: str | None = None
+    price: float = Field(ge=0)
+    stock: int = Field(ge=0)
+    is_available: bool
