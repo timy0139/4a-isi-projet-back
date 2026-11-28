@@ -43,3 +43,25 @@ def get_user(
     if not user:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Utilisateur introuvable")
     return user
+
+@router.patch("/user/{user_id}/block", response_model=UserPublic)
+def toggle_block_user(
+    user_id: int,
+    admin: User = Depends(require_admin),
+    session: Session = Depends(get_session),
+):
+    if user_id == admin.id:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "Impossible de bloquer votre propre compte administrateur",
+        )
+
+    user = session.get(User, user_id)
+    if not user:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Utilisateur introuvable")
+
+    user.is_blocked = not user.is_blocked
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+    return user
