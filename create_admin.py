@@ -1,14 +1,14 @@
 import getpass
 
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, select
 
-from database import engine
+from database import engine, init_db
 from models import User
 from security import hash_password
 
 
 def main():
-    SQLModel.metadata.create_all(engine)
+    init_db()
     username = input("Nom d'utilisateur admin : ").strip()
     password = getpass.getpass("Mot de passe admin : ")
 
