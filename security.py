@@ -6,6 +6,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pwdlib import PasswordHash
 from sqlmodel import Session
+from pwdlib.exceptions import UnknownHashError
 
 from database import get_session
 from models import User
@@ -28,8 +29,10 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(plain: str, hashed: str) -> bool:
-    return hasher.verify(plain, hashed)
-
+    try:    
+        return hasher.verify(plain, hashed)
+    except UnknownHashError:
+        return False
 
 def create_access_token(user_id: int) -> str:
     payload = {"sub": str(user_id)}
