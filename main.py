@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 import authentification
+import user
 from database import init_db
 
 
@@ -24,3 +25,4 @@ app.add_middleware(
 )
 
 app.include_router(authentification.router)
+app.include_router(user.router)
