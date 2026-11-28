@@ -1,5 +1,5 @@
 # products.py
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select
 
 from database import get_session
@@ -20,3 +20,10 @@ def list_products(
     else:
         query = query.where(Product.is_available == False, Product.stock >= 0)
     return session.exec(query).all()
+
+@router.get("/{product_id}", response_model=Product)
+def get_product(product_id: int, session: Session = Depends(get_session)):
+    product = session.get(Product, product_id)
+    if not product:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Produit introuvable")
+    return product
