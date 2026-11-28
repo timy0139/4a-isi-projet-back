@@ -3,7 +3,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select
 
 from database import get_session
-from models import Product
+from models import Product, User
+from schemas import ProductCreate
+from security import require_admin
 
 router = APIRouter(prefix="/product", tags=["Products"])
 
@@ -26,4 +28,16 @@ def get_product(product_id: int, session: Session = Depends(get_session)):
     product = session.get(Product, product_id)
     if not product:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Produit introuvable")
+    return product
+
+@router.post("", response_model=Product, status_code=status.HTTP_201_CREATED)
+def create_product(
+    data: ProductCreate,
+    _: User = Depends(require_admin),
+    session: Session = Depends(get_session),
+):
+    product = Product(**data.model_dump())
+    session.add(product)
+    session.commit()
+    session.refresh(product)
     return product
