@@ -4,7 +4,7 @@ from sqlmodel import Session, select
 
 from database import get_session
 from models import Product, User, MenuProduct, OrderLine
-from schemas import ProductCreate, ProductUpdate
+from schemas import ProductCreate, ProductStockUpdate, ProductUpdate
 from security import require_admin
 
 router = APIRouter(prefix="/product", tags=["Products"])
@@ -84,3 +84,21 @@ def delete_product(
 
     session.delete(product)
     session.commit()
+
+@router.patch("/{product_id}/stock", response_model=Product)
+def update_product_stock(
+    product_id: int,
+    data: ProductStockUpdate,
+    _: User = Depends(require_admin),
+    session: Session = Depends(get_session),
+):
+    product = session.get(Product, product_id)
+    if not product:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Produit introuvable")
+
+    product.stock = data.stock
+    product.is_available = data.stock > 0
+    session.add(product)
+    session.commit()
+    session.refresh(product)
+    return product

@@ -57,3 +57,6 @@ class ProductUpdate(BaseModel):
     price: float = Field(ge=0)
     stock: int = Field(ge=0)
     is_available: bool
+
+class ProductStockUpdate(BaseModel):
+    stock: int = Field(ge=0)
