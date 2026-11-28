@@ -10,13 +10,20 @@ router = APIRouter(prefix="/auth", tags=["Auth"])
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(data: LoginRequest, session: Session = Depends(get_session)):  
+def login(data: LoginRequest, reponse: Response, session: Session = Depends(get_session)):  
     user = session.exec(select(User).where(User.username == data.username)).first()
     if not user or not verify_password(data.password, user.password):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Identifiants invalides")
     if user.is_blocked:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Compte bloqué")
-    return TokenResponse(access_token=create_access_token(user.id))
+    token = create_access_token(user.id)
+    reponse.set_cookie(
+        key="access_token",
+        value=token,
+        httponly=True,
+        samesite="lax",
+    )
+    return TokenResponse(access_token=token)
 
 
 @router.get("/current", response_model=UserPublic)

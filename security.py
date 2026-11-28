@@ -2,7 +2,7 @@ import os
 import secrets
 
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pwdlib import PasswordHash
 from sqlmodel import Session
@@ -48,6 +48,7 @@ def decode_access_token(token: str) -> int | None:
 
 
 def get_current_user(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     session: Session = Depends(get_session),
 ) -> User:
@@ -56,10 +57,11 @@ def get_current_user(
         detail="Authentification requise",
         headers={"WWW-Authenticate": "Bearer"},
     )
-    if credentials is None:
+    token = credentials.credentials if credentials else request.cookies.get("access_token")
+    if not token:
         raise erreur_401
 
-    user_id = decode_access_token(credentials.credentials)
+    user_id = decode_access_token(token)
     if user_id is None:
         raise erreur_401
 
