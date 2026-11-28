@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select
 
 from database import get_session
-from models import Product, User
+from models import Product, User, MenuProduct, OrderLine
 from schemas import ProductCreate, ProductUpdate
 from security import require_admin
 
@@ -60,3 +60,27 @@ def update_product(
     session.commit()
     session.refresh(product)
     return product
+
+@router.delete("/{product_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_product(
+    product_id: int,
+    _: User = Depends(require_admin),
+    session: Session = Depends(get_session),
+):
+    product = session.get(Product, product_id)
+    if not product:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "produit introuvable")
+
+    used_in_menu = session.exec(
+        select(MenuProduct).where(MenuProduct.product_id == product_id)).first()
+    used_in_commande = session.exec(
+        select(OrderLine).where(OrderLine.product_id == product_id)).first()
+
+    if used_in_menu or used_in_commande:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "impossible de supprimer ce produit car il est dans un menu ou une commande",
+        )
+
+    session.delete(product)
+    session.commit()
