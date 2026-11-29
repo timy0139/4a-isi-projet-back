@@ -1,4 +1,5 @@
 from pydantic import BaseModel, Field
+from models import Product
 
 
 class RegisterRequest(BaseModel):
@@ -60,3 +61,12 @@ class ProductUpdate(BaseModel):
 
 class ProductStockUpdate(BaseModel):
     stock: int = Field(ge=0)
+
+class MenuDetail(BaseModel):
+    id: int
+    name: str
+    description: str | None = None
+    price: float
+    available_from: str
+    available_to: str
+    products: list[Product] = []
