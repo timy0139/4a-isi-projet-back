@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select
 
 from database import get_session
-from models import Menu, MenuProduct, Product, User
+from models import Menu, MenuProduct, OrderLine, Product, User
 from schemas import MenuCreate, MenuDetail, MenuUpdate
 from security import require_admin
 
@@ -122,3 +122,29 @@ def update_menu(
     session.commit()
     session.refresh(menu)
     return build_menu_detail(menu, session)
+
+@router.delete("/{menu_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_menu(
+    menu_id: int,
+    _: User = Depends(require_admin),
+    session: Session = Depends(get_session),
+):
+    menu = session.get(Menu, menu_id)
+    if not menu:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Menu introuvable")
+
+    utilise_dans_commande = session.exec(
+        select(OrderLine).where(OrderLine.menu_id == menu_id)
+    ).first()
+    if utilise_dans_commande:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Impossible de supprimer ce menu car il est lié à une commande",
+        )
+
+    liens = session.exec(select(MenuProduct).where(MenuProduct.menu_id == menu_id)).all()
+    for lien in liens:
+        session.delete(lien)
+
+    session.delete(menu)
+    session.commit()
