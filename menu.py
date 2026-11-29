@@ -1,11 +1,11 @@
 # menus.py
-from datetime import date
+from datetime import date, timedelta
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select
 
 from database import get_session
 from models import Menu, MenuProduct, OrderLine, Product, User
-from schemas import MenuCreate, MenuDetail, MenuUpdate
+from schemas import MenuAvailabilityUpdate, MenuCreate, MenuDetail, MenuUpdate
 from security import require_admin
 
 router = APIRouter(prefix="/menu", tags=["Menus"])
@@ -148,3 +148,29 @@ def delete_menu(
 
     session.delete(menu)
     session.commit()
+
+@router.patch("/{menu_id}/availability", response_model=MenuDetail)
+def update_menu_availability(
+    menu_id: int,
+    data: MenuAvailabilityUpdate,
+    _: User = Depends(require_admin),
+    session: Session = Depends(get_session),
+):
+    menu = session.get(Menu, menu_id)
+    if not menu:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Menu introuvable")
+
+    debut = data.start_date or date.today()
+    if data.period == "day":
+        fin = debut
+    elif data.period == "week":
+        fin = debut + timedelta(days=6)
+    else:
+        fin = date(2099, 12, 31)
+
+    menu.available_from = debut.isoformat()
+    menu.available_to = fin.isoformat()
+    session.add(menu)
+    session.commit()
+    session.refresh(menu)
+    return build_menu_detail(menu, session)

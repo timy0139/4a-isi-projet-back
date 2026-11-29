@@ -1,4 +1,5 @@
 from datetime import date
+from typing import Literal
 
 from pydantic import BaseModel, Field
 from models import Product
@@ -88,3 +89,7 @@ class MenuUpdate(BaseModel):
     available_from: date
     available_to: date
     product_ids: list[int] = Field(min_length=1)
+
+class MenuAvailabilityUpdate(BaseModel):
+    period: Literal["day", "week", "permanent"]
+    start_date: date | None = None
