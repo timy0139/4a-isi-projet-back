@@ -4,8 +4,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select
 
 from database import get_session
-from models import Menu, MenuProduct, Product
-from schemas import MenuDetail
+from models import Menu, MenuProduct, Product, User
+from schemas import MenuCreate, MenuDetail
+from security import require_admin
 
 router = APIRouter(prefix="/menu", tags=["Menus"])
 
@@ -44,4 +45,38 @@ def get_menu(menu_id: int, session: Session = Depends(get_session)):
     menu = session.get(Menu, menu_id)
     if not menu:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Menu introuvable")
+    return build_menu_detail(menu, session)
+
+@router.post("", response_model=MenuDetail, status_code=status.HTTP_201_CREATED)
+def create_menu(
+    data: MenuCreate,
+    _: User = Depends(require_admin),
+    session: Session = Depends(get_session),
+):
+    if data.available_to < data.available_from:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "la date de fin doit être après la date de début",
+        )
+
+    unique_id = list(dict.fromkeys(data.product_ids))
+    produits = session.exec(select(Product).where(Product.id.in_(unique_id))).all()
+    if len(produits) != len(unique_id):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "un ou plusieurs produits sont introuvables")
+
+    menu = Menu(
+        name=data.name,
+        description=data.description,
+        price=data.price,
+        available_from=data.available_from.isoformat(),
+        available_to=data.available_to.isoformat(),
+    )
+    session.add(menu)
+    session.commit()
+    session.refresh(menu)
+
+    for pid in unique_id:
+        session.add(MenuProduct(menu_id=menu.id, product_id=pid))
+    session.commit()
+
     return build_menu_detail(menu, session)
