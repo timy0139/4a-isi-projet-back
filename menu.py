@@ -1,6 +1,6 @@
 # menus.py
 from datetime import date
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select
 
 from database import get_session
@@ -10,7 +10,7 @@ from schemas import MenuDetail
 router = APIRouter(prefix="/menu", tags=["Menus"])
 
 
-def _build_menu_detail(menu: Menu, session: Session) -> MenuDetail:
+def build_menu_detail(menu: Menu, session: Session) -> MenuDetail:
     produits = session.exec(
         select(Product)
         .join(MenuProduct, MenuProduct.product_id == Product.id)
@@ -37,4 +37,11 @@ def list_menus(
         date = active_on.isoformat()
         query = query.where(Menu.available_from <= date, Menu.available_to >= date)
     menus = session.exec(query).all()
-    return [_build_menu_detail(menu, session) for menu in menus]
+    return [build_menu_detail(menu, session) for menu in menus]
+
+@router.get("/{menu_id}", response_model=MenuDetail)
+def get_menu(menu_id: int, session: Session = Depends(get_session)):
+    menu = session.get(Menu, menu_id)
+    if not menu:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Menu introuvable")
+    return build_menu_detail(menu, session)
