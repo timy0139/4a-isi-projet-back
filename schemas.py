@@ -80,3 +80,11 @@ class MenuCreate(BaseModel):
     available_from: date
     available_to: date
     product_ids: list[int] = Field(min_length=1)
+
+class MenuUpdate(BaseModel):
+    name: str = Field(min_length=1)
+    description: str | None = None
+    price: float = Field(ge=0)
+    available_from: date
+    available_to: date
+    product_ids: list[int] = Field(min_length=1)
