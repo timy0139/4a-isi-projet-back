@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import authentification
 import user
 import product
+import menu
 from database import init_db
 
 
@@ -28,3 +29,4 @@ app.add_middleware(
 app.include_router(authentification.router)
 app.include_router(user.router)
 app.include_router(product.router)
+app.include_router(menu.router)

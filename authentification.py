@@ -22,6 +22,8 @@ def login(data: LoginRequest, reponse: Response, session: Session = Depends(get_
         value=token,
         httponly=True,
         samesite="lax",
+        secure=False,
+        max_age=3600
     )
     return TokenResponse(access_token=token)
 
