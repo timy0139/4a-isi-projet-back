@@ -97,3 +97,4 @@ Les corps de requête sont au format JSON sauf indication contraire. Les champs 
 | `requirements.txt` | Liste les dépendances Python nécessaires à l'application. |
 | `README.md` | Présente l'installation, le lancement, les routes et l'organisation du projet. |
 
+<img width="2362" height="957" alt="image" src="https://github.com/user-attachments/assets/aa862835-d537-4b70-a883-ef3c2eadbe4b" />
